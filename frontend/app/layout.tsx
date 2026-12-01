@@ -16,22 +16,14 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f1ede4" },
-    { media: "(prefers-color-scheme: dark)", color: "#000000" },
-  ],
+  themeColor: "#f1ede4",
+  colorScheme: "light",
 };
-
-/* Thème clair/sombre selon le système, appliqué avant le premier affichage (pas de flash). */
-const themeScript = `(function(){try{var m=window.matchMedia("(prefers-color-scheme: dark)");var a=function(){var d=m.matches;var r=document.documentElement;r.classList.toggle("dark",d);r.setAttribute("data-theme",d?"dark":"light");r.style.colorScheme=d?"dark":"light";};a();m.addEventListener("change",a);}catch(e){}})();`;
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const fonts = [interTight, bricolage, instrument, dmMono].map((f) => f.variable).join(" ");
   return (
-    <html lang="fr" suppressHydrationWarning>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
-      </head>
+    <html lang="fr" data-theme="light" className="light">
       <body className={`${fonts} paper-grain flex min-h-dvh flex-col font-sans antialiased`}>
         <SiteHeader />
         <main className="flex-1">{children}</main>
