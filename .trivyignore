@@ -1,0 +1,10 @@
+# Alertes Trivy acceptées en connaissance de cause (trivy config k8s/)
+
+# Images publiées sur notre propre compte Docker Hub (adil93s/*), pas sur un
+# registre d'entreprise : acceptable pour ce projet.
+KSV-0125
+
+# Le compte ci-deployer doit pouvoir mettre à jour les Deployments (c'est son
+# rôle). Risque limité : le namespace impose le profil Pod Security "restricted"
+# (pas de pod root ni privilégié), et le rôle n'a ni create ni delete.
+KSV-0048
