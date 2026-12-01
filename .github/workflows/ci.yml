@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+env:
+  # Version des images référencée par les manifests k8s/ (à changer avec eux)
+  VERSION: 0.1.0
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -93,7 +97,7 @@ jobs:
       # Secrets du dépôt : DOCKERHUB_USERNAME et DOCKERHUB_TOKEN (jeton d'accès Docker Hub,
       # jamais le mot de passe). Sans eux, l'image est construite et scannée sans être publiée.
       CAN_PUSH: ${{ secrets.DOCKERHUB_TOKEN != '' }}
-      IMAGE: ${{ secrets.DOCKERHUB_USERNAME || 'adil93s' }}/billetterie-${{ matrix.name }}
+      IMAGE: ${{ secrets.DOCKERHUB_USERNAME || 'adil93r' }}/billetterie-${{ matrix.name }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
@@ -134,6 +138,7 @@ jobs:
           platforms: linux/amd64,linux/arm64
           push: true
           tags: |
+            ${{ env.IMAGE }}:${{ env.VERSION }}
             ${{ env.IMAGE }}:latest
             ${{ env.IMAGE }}:sha-${{ github.sha }}
           cache-from: type=gha,scope=${{ matrix.name }}

@@ -32,7 +32,7 @@ if [[ "${PULL:-0}" == "1" ]]; then
 else
   ./scripts/build-images.sh "$TAG"
   for image in catalog booking frontend; do
-    minikube -p "$PROFILE" image load "adil93s/billetterie-$image:$TAG"
+    minikube -p "$PROFILE" image load "adil93r/billetterie-$image:$TAG"
   done
 fi
 

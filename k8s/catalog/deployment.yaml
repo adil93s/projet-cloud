@@ -33,7 +33,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: catalog-service
-          image: adil93s/billetterie-catalog:0.1.0
+          image: adil93r/billetterie-catalog:0.1.0
           imagePullPolicy: IfNotPresent
           ports:
             - name: http

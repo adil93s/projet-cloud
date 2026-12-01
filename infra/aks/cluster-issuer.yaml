@@ -1,0 +1,15 @@
+# Émetteur Let's Encrypt (production). Le challenge HTTP-01 passe par l'ingress
+# gateway Istio : cert-manager crée un Ingress temporaire de classe "istio".
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: letsencrypt
+spec:
+  acme:
+    server: https://acme-v02.api.letsencrypt.org/directory
+    privateKeySecretRef:
+      name: letsencrypt-account-key
+    solvers:
+      - http01:
+          ingress:
+            class: istio
