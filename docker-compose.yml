@@ -54,6 +54,15 @@ services:
       interval: 5s
       retries: 20
 
+  frontend:
+    build:
+      context: frontend
+    image: adil93s/billetterie-frontend:dev
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/"]
+      interval: 5s
+      retries: 20
+
   # Seul point d'entrée exposé sur la machine (les services restent sur le réseau interne)
   gateway:
     image: nginx:1.29-alpine
@@ -65,6 +74,8 @@ services:
       catalog-service:
         condition: service_healthy
       booking-service:
+        condition: service_healthy
+      frontend:
         condition: service_healthy
 
 volumes:

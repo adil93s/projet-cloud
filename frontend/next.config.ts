@@ -21,6 +21,9 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   images: {
+    // Les visuels (Unsplash) sont chargés directement par le navigateur : le pod
+    // front n'a besoin d'aucune sortie vers Internet (NetworkPolicy plus stricte).
+    unoptimized: true,
     remotePatterns: [{ protocol: "https", hostname: "images.unsplash.com" }],
   },
   async headers() {
