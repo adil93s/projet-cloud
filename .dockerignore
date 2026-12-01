@@ -1,0 +1,9 @@
+**/target
+**/node_modules
+**/.next
+**/.git
+.git
+k8s
+docs
+*.md
+!services/**/README.md
