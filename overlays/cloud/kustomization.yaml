@@ -1,5 +1,6 @@
-# Overlay cloud (GKE Standard) : reprend k8s/ tel quel (aucun fichier de k8s/ modifié) et ajoute la haute disponibilité.
-#   kubectl apply -k overlays/cloud    (après scripts/gen-secrets.sh) — voir docs/CLOUD.md
+# Overlay cloud (Azure Kubernetes Service) : reprend k8s/ tel quel (aucun fichier de k8s/
+# modifié) et ajoute la haute disponibilité. Appliqué par scripts/aks-up.sh — voir docs/CLOUD.md
+#   kubectl apply -k overlays/cloud    (après scripts/gen-secrets.sh)
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
@@ -18,7 +19,15 @@ patches:
       - op: add
         path: /spec/template/spec/containers/0/imagePullPolicy
         value: Always
-  # Réplicas répartis sur les zones de la région (un nœud par zone en GKE régional)
+  # Le nombre de réplicas est piloté par les HorizontalPodAutoscaler (hpa.yaml) : sans
+  # ce retrait, chaque kubectl apply remettrait 2 pods par-dessus l'autoscaling.
+  - target:
+      kind: Deployment
+    patch: |-
+      - op: remove
+        path: /spec/replicas
+  # Réplicas d'un même service répartis sur des nœuds différents : la perte d'un nœud
+  # ne coupe aucun service. (Le cluster AKS est mono-zone, d'où le nœud plutôt que la zone.)
   - target:
       kind: Deployment
     patch: |-
@@ -26,20 +35,11 @@ patches:
         path: /spec/template/spec/topologySpreadConstraints
         value:
           - maxSkew: 1
-            topologyKey: topology.kubernetes.io/zone
+            topologyKey: kubernetes.io/hostname
             whenUnsatisfiable: ScheduleAnyway
             labelSelector:
               matchExpressions:
                 - { key: app, operator: Exists }
             matchLabelKeys: ["app"]
-  # PostgreSQL : volume plus grand sur disque SSD (StorageClass GKE)
-  - target:
-      kind: StatefulSet
-      name: postgres
-    patch: |-
-      - op: replace
-        path: /spec/volumeClaimTemplates/0/spec/resources/requests/storage
-        value: 10Gi
-      - op: add
-        path: /spec/volumeClaimTemplates/0/spec/storageClassName
-        value: premium-rwo
+  # PostgreSQL garde le volume de k8s/ (StorageClass par défaut d'AKS, managed-csi) :
+  # le gabarit de volume d'un StatefulSet ne peut pas être modifié une fois créé.

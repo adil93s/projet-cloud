@@ -1,4 +1,4 @@
-# Passage à l'échelle automatique sur la CPU (metrics-server est fourni par GKE).
+# Passage à l'échelle automatique sur la CPU (metrics-server est fourni par AKS).
 # Le minimum reprend les 2 réplicas déclarés dans k8s/*/deployment.yaml.
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler

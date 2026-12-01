@@ -1,4 +1,4 @@
-# Au moins un pod de chaque service reste en ligne pendant les maintenances de nœuds GKE
+# Au moins un pod de chaque service reste en ligne pendant les maintenances de nœuds (mises à jour AKS)
 apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:
