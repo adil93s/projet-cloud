@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: catalog-service
+  labels:
+    app: catalog-service
+spec:
+  selector:
+    app: catalog-service
+  ports:
+    - name: http # API REST publique (via la gateway)
+      port: 8081
+      targetPort: http
+      appProtocol: http
+    - name: grpc # API interne, appelée par booking-service uniquement
+      port: 9090
+      targetPort: grpc
+      appProtocol: grpc

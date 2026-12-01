@@ -1,0 +1,36 @@
+# kubectl apply -k k8s   (après scripts/gen-secrets.sh)
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: billetterie
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: billetterie
+
+resources:
+  - namespace.yaml
+  - security/service-accounts.yaml
+  - postgres/statefulset.yaml
+  - postgres/service.yaml
+  - catalog/deployment.yaml
+  - catalog/service.yaml
+  - booking/deployment.yaml
+  - booking/service.yaml
+  - frontend/deployment.yaml
+  - frontend/service.yaml
+
+configMapGenerator:
+  - name: postgres-init
+    files:
+      - postgres/init-databases.sh
+
+secretGenerator:
+  - name: postgres-credentials
+    envs:
+      - secrets/postgres.env
+  - name: catalog-db
+    envs:
+      - secrets/catalog.env
+  - name: booking-db
+    envs:
+      - secrets/booking.env

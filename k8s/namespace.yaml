@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: billetterie
+  labels:
+    # Istio ajoute un sidecar Envoy à chaque pod du namespace (mTLS, routage, télémétrie)
+    istio-injection: enabled
+    # Pod Security Admission : refuse tout pod privilégié, root, ou avec des capabilities
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: latest
