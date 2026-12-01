@@ -83,3 +83,26 @@ spec:
                 values: ["catalog-service", "booking-service"]
       ports:
         - port: 5432
+---
+# Prometheus (istio-system, scripts/install-observability.sh) lit les métriques des
+# sidecars Envoy. Sans Prometheus installé, cette règle n'ouvre rien d'utilisable.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-prometheus-scrape
+spec:
+  podSelector: {}
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: istio-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prometheus
+      ports:
+        - protocol: TCP
+          port: 15020 # métriques fusionnées (Envoy + application) exposées par pilot-agent
+        - protocol: TCP
+          port: 15090 # métriques Envoy brutes

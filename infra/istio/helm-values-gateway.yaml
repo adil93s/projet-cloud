@@ -1,0 +1,12 @@
+# Valeurs Helm du chart istio/gateway. Release "istio-ingressgateway" dans istio-system :
+# mêmes noms que l'installation istioctl, donc rien à changer dans k8s/ (sélecteur
+# istio=ingressgateway, Service istio-ingressgateway, secret istio-system/billetterie-tls,
+# identité utilisée par les AuthorizationPolicy).
+serviceAccount:
+  name: istio-ingressgateway-service-account
+autoscaling:
+  enabled: false
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
