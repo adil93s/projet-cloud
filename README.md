@@ -7,6 +7,8 @@ derrière une **gateway Istio**, avec un front **Next.js + HeroUI**.
 
 Projet réalisé en binôme : Adil Chetouani et Aïssa Mehenni.
 
+**En ligne : https://billetterie.9-205-150-115.sslip.io** (Azure Kubernetes Service, certificat Let's Encrypt)
+
 ## Architecture
 
 ```mermaid
@@ -40,7 +42,7 @@ flowchart LR
 | **14/20** — deuxième service relié | `booking-service` appelle `catalog-service` en **gRPC** (bonus) à travers le mesh |
 | **16/20** — base de données | H2 en mémoire en dev (étape « in memory » du sujet), PostgreSQL en conteneur et sur Kubernetes, migrations Flyway |
 | **18/20** — sécurité | mTLS STRICT, AuthorizationPolicy en refus par défaut, NetworkPolicy (Calico), RBAC, HTTPS, Pod Security « restricted », Secrets jamais commités, sortie Internet bloquée, scans Trivy en CI |
-| **20/20** — cloud | Non fait pour l'instant (voir « Suite ») |
+| **20/20** — cloud | Déployé sur **Azure Kubernetes Service** (Danemark de l'Est, 2 nœuds) avec les mêmes manifests ; adresse publique en HTTPS, certificat **Let's Encrypt** obtenu par **cert-manager** ([`infra/aks`](infra/aks), [`scripts/aks-up.sh`](scripts/aks-up.sh)) |
 | Bonus | gRPC, front-end, CI GitHub Actions |
 
 ## Lancer le projet
@@ -74,6 +76,30 @@ kubectl -n istio-system port-forward svc/istio-ingressgateway 8443:443
 
 et ouvrir https://localhost:8443 (certificat auto-signé).
 
+### Sur Azure (AKS)
+
+Prérequis : un abonnement Azure (ici Azure for Students), `az login`, `kubectl`, `istioctl`.
+
+```bash
+./scripts/aks-up.sh
+```
+
+Le script crée le cluster AKS (2 × `Standard_B2als_v2`, Calico, plan de contrôle
+gratuit), installe Istio et cert-manager, récupère l'IP publique de la gateway,
+demande un certificat Let's Encrypt pour `billetterie.<ip>.sslip.io` (challenge
+HTTP-01 servi par la gateway Istio), puis déploie `k8s/` avec les images de
+Docker Hub. Il affiche l'adresse finale.
+
+Azure for Students n'autorise que certaines régions et tailles de VM : le
+Danemark de l'Est est la région qui propose la famille B avec du quota.
+
+Pour préserver le crédit :
+
+```bash
+./scripts/aks-down.sh            # arrête les VM (relance : aks-up.sh, l'IP peut changer)
+./scripts/aks-down.sh --delete   # supprime tout le groupe de ressources
+```
+
 ### Développement
 
 ```bash
@@ -106,7 +132,7 @@ assez de places, 503 catalogue indisponible (échéance gRPC de 3 s).
 | Autorisations par identité (refus par défaut) | [`authorization-policies.yaml`](k8s/security/authorization-policies.yaml) | `POST /api/events` → 403 ; le front ne peut pas appeler le catalogue |
 | Isolation réseau L3/L4 | [`network-policies.yaml`](k8s/security/network-policies.yaml) | appliquée par Calico |
 | RBAC | [`rbac.yaml`](k8s/security/rbac.yaml) | `kubectl auth can-i get secrets -n billetterie --as=aissa --as-group=billetterie:devs` → no |
-| HTTPS, HTTP redirigé | [`gateway.yaml`](k8s/istio/gateway.yaml), [`gen-tls.sh`](scripts/gen-tls.sh) | `curl -I http://…` → 301 |
+| HTTPS, HTTP redirigé | [`gateway.yaml`](k8s/istio/gateway.yaml) ; Let's Encrypt sur AKS, [`gen-tls.sh`](scripts/gen-tls.sh) en local | `curl -I http://…` → 301 |
 | Pods durcis | namespace en Pod Security `restricted` | non root, lecture seule, aucune capability, seccomp |
 | Secrets | [`gen-secrets.sh`](scripts/gen-secrets.sh) + `secretGenerator` | mots de passe aléatoires, jamais commités |
 | Sortie Internet bloquée | `outboundTrafficPolicy: REGISTRY_ONLY` | les pods ne joignent que les services du mesh |
@@ -127,12 +153,12 @@ proto/                 contrat gRPC
 services/              catalog-service, booking-service (Spring Boot)
 frontend/              Next.js + HeroUI
 k8s/                   manifests (kustomize) : app, istio/, security/
-infra/                 installation Istio, gateway nginx (compose)
-scripts/               minikube-up, build-images, gen-secrets, gen-tls
+infra/                 installation Istio, gateway nginx (compose), cert-manager (AKS)
+scripts/               minikube-up, aks-up/aks-down, build-images, gen-secrets, gen-tls
 docker-compose.yml     environnement local complet
 ```
 
 ## Suite
 
-- Déploiement sur un cloud managé (GKE, AKS ou EKS) avec les mêmes manifests.
-- cert-manager + Let's Encrypt à la place du certificat auto-signé.
+- Nom de domaine dédié à la place de sslip.io.
+- Déploiement continu : la CI pousse les images, le compte `ci-deployer` (RBAC) mettrait à jour le cluster.
