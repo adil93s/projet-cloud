@@ -3,7 +3,7 @@
 Plateforme de billetterie d'événements construite en microservices, conteneurisée
 avec Docker et déployée sur Kubernetes derrière une gateway Istio.
 
-Projet réalisé en binôme : Adil et Aïssa Mehenni.
+Projet réalisé en binôme : Adil Chetouani et Aïssa Mehenni.
 
 ## Architecture
 
