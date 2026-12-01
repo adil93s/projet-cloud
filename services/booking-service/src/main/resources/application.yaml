@@ -1,0 +1,40 @@
+spring:
+  application:
+    name: booking-service
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: jdbc:h2:mem:booking;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: create-drop
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+  # Canal gRPC vers le catalogue (nom DNS du Service Kubernetes)
+  grpc:
+    client:
+      channel:
+        catalog:
+          target: ${CATALOG_GRPC_TARGET:static://localhost:9090}
+
+billetterie:
+  catalog:
+    deadline: 3s
+
+server:
+  port: 8080
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true

@@ -11,3 +11,9 @@ spec:
     - name: http
       port: 8080
       targetPort: http
+      appProtocol: http
+    # Le nom/appProtocol "grpc" indique à Istio le protocole (HTTP/2) pour le routage L7
+    - name: grpc
+      port: 9090
+      targetPort: grpc
+      appProtocol: grpc

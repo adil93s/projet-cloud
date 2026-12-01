@@ -36,3 +36,7 @@ management:
       enabled: true
     readinessstate:
       enabled: true
+
+# Serveur gRPC (appelé par booking-service). Health et reflection activés.
+spring.grpc.server:
+  port: 9090

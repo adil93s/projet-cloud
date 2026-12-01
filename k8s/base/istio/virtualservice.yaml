@@ -9,6 +9,16 @@ spec:
   gateways:
     - billetterie-gateway
   http:
+    - name: booking-api
+      match:
+        - uri:
+            prefix: /api/bookings
+      route:
+        - destination:
+            host: booking-service.billetterie.svc.cluster.local
+            port:
+              number: 8080
+      timeout: 15s
     - name: catalog-api
       match:
         - uri:

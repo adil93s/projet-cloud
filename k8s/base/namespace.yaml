@@ -4,3 +4,5 @@ metadata:
   name: billetterie
   labels:
     app.kubernetes.io/part-of: billetterie
+    # Injection automatique du sidecar Envoy dans chaque pod du namespace
+    istio-injection: enabled

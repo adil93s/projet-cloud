@@ -1,0 +1,56 @@
+// Contrat gRPC entre booking-service (client) et catalog-service (serveur).
+// Communication interne au cluster uniquement : l'extérieur passe par l'API REST.
+syntax = "proto3";
+
+package billetterie.catalog.v1;
+
+option java_multiple_files = true;
+option java_package = "fr.efrei.billetterie.grpc.catalog.v1";
+option java_outer_classname = "CatalogProto";
+
+service CatalogService {
+  // Informations d'un événement (titre, lieu, prix unitaire, places restantes)
+  rpc GetEvent(GetEventRequest) returns (EventSummary);
+
+  // Réserve des places de façon atomique.
+  // Erreurs : NOT_FOUND (événement inconnu), FAILED_PRECONDITION (plus assez de places),
+  //           INVALID_ARGUMENT (quantité invalide)
+  rpc ReserveSeats(ReserveSeatsRequest) returns (ReserveSeatsResponse);
+
+  // Remet des places en vente (annulation d'une réservation)
+  rpc ReleaseSeats(ReleaseSeatsRequest) returns (ReleaseSeatsResponse);
+}
+
+message GetEventRequest {
+  int64 event_id = 1;
+}
+
+message EventSummary {
+  int64 id = 1;
+  string title = 2;
+  string venue = 3;
+  string city = 4;
+  string starts_at = 5;      // ISO-8601 (ex. 2026-12-24T20:00:00Z)
+  string unit_price = 6;     // décimal sérialisé en chaîne pour ne pas perdre de précision
+  int32 available_seats = 7;
+}
+
+message ReserveSeatsRequest {
+  int64 event_id = 1;
+  int32 quantity = 2;
+  string booking_reference = 3;  // pour la traçabilité côté catalogue
+}
+
+message ReserveSeatsResponse {
+  EventSummary event = 1;
+}
+
+message ReleaseSeatsRequest {
+  int64 event_id = 1;
+  int32 quantity = 2;
+  string booking_reference = 3;
+}
+
+message ReleaseSeatsResponse {
+  int32 available_seats = 1;
+}

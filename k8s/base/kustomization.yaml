@@ -9,5 +9,10 @@ resources:
   - namespace.yaml
   - catalog/deployment.yaml
   - catalog/service.yaml
+  - booking/deployment.yaml
+  - booking/service.yaml
   - istio/gateway.yaml
   - istio/virtualservice.yaml
+  - istio/catalog-internal-virtualservice.yaml
+  - istio/catalog-destinationrule.yaml
+  - istio/booking-destinationrule.yaml

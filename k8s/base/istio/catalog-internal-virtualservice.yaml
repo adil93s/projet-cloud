@@ -1,0 +1,29 @@
+# Trafic est-ouest (dans le mesh) vers le catalogue : délai et nouvelles tentatives gRPC
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: catalog-service-internal
+spec:
+  hosts:
+    - catalog-service.billetterie.svc.cluster.local
+  http:
+    - name: grpc
+      match:
+        - port: 9090
+      route:
+        - destination:
+            host: catalog-service.billetterie.svc.cluster.local
+            port:
+              number: 9090
+      timeout: 5s
+      retries:
+        attempts: 2
+        perTryTimeout: 2s
+        # Uniquement les erreurs de transport : on ne rejoue jamais un refus métier
+        retryOn: unavailable,connect-failure,refused-stream
+    - name: http
+      route:
+        - destination:
+            host: catalog-service.billetterie.svc.cluster.local
+            port:
+              number: 8080

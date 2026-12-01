@@ -16,15 +16,20 @@ spec:
       labels:
         app: catalog-service
         version: v1
+      annotations:
+        # L'application ne démarre qu'une fois le sidecar Envoy prêt
+        proxy.istio.io/config: '{ "holdApplicationUntilProxyStarts": true }'
     spec:
       terminationGracePeriodSeconds: 30
       containers:
         - name: catalog-service
-          image: docker.io/aissiuuuu/catalog-service:0.1.0
+          image: docker.io/aissiuuuu/catalog-service:0.2.0
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
               containerPort: 8080
+            - name: grpc
+              containerPort: 9090
           env:
             - name: JAVA_TOOL_OPTIONS
               value: "-XX:+UseSerialGC -Xss512k"

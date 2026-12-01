@@ -1,0 +1,24 @@
+# Résilience des appels vers le catalogue (gRPC depuis booking-service, HTTP depuis la gateway)
+apiVersion: networking.istio.io/v1
+kind: DestinationRule
+metadata:
+  name: catalog-service
+spec:
+  host: catalog-service.billetterie.svc.cluster.local
+  trafficPolicy:
+    # Limites de connexions : au-delà, Envoy rejette immédiatement (503) au lieu d'empiler
+    connectionPool:
+      tcp:
+        maxConnections: 50
+        connectTimeout: 2s
+      http:
+        http2MaxRequests: 100
+        maxRequestsPerConnection: 0
+        http1MaxPendingRequests: 20
+    # Circuit breaker : un pod qui renvoie 3 erreurs 5xx d'affilée est éjecté 30 s
+    outlierDetection:
+      consecutive5xxErrors: 3
+      consecutiveGatewayErrors: 3
+      interval: 10s
+      baseEjectionTime: 30s
+      maxEjectionPercent: 100
