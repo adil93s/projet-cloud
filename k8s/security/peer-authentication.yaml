@@ -1,0 +1,9 @@
+# mTLS obligatoire : tout trafic entre pods du namespace est chiffré et authentifié
+# par les certificats Istio. Une connexion en clair (pod hors mesh) est refusée.
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: default
+spec:
+  mtls:
+    mode: STRICT

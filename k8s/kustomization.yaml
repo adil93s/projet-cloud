@@ -22,6 +22,11 @@ resources:
   - istio/gateway.yaml
   - istio/virtual-service.yaml
   - istio/destination-rules.yaml
+  # Sécurité : mTLS strict, autorisations Istio, NetworkPolicy, RBAC
+  - security/peer-authentication.yaml
+  - security/authorization-policies.yaml
+  - security/network-policies.yaml
+  - security/rbac.yaml
 
 configMapGenerator:
   - name: postgres-init
