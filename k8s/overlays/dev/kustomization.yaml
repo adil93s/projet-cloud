@@ -1,0 +1,17 @@
+# Environnement local : minikube (driver docker, Calico, Istio 1.32 + CNI)
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+labels:
+  - pairs:
+      environment: dev
+    includeSelectors: false
+# Versions des images déployées (mises à jour par "make images" / la CI)
+images:
+  - name: docker.io/aissiuuuu/catalog-service
+    newTag: 0.3.2
+  - name: docker.io/aissiuuuu/booking-service
+    newTag: 0.2.1
+  - name: docker.io/aissiuuuu/frontend
+    newTag: 0.1.1

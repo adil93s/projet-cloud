@@ -1,0 +1,61 @@
+# Environnement cloud (GKE Standard) : haute disponibilité et passage à l'échelle.
+# Préparation uniquement : voir docs/CLOUD.md avant tout déploiement.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+  - hpa.yaml
+  - pdb.yaml
+labels:
+  - pairs:
+      environment: cloud
+    includeSelectors: false
+images:
+  - name: docker.io/aissiuuuu/catalog-service
+    newTag: 0.3.2
+  - name: docker.io/aissiuuuu/booking-service
+    newTag: 0.2.1
+  - name: docker.io/aissiuuuu/frontend
+    newTag: 0.1.1
+# Deux réplicas minimum pour les services sans état (le HPA prend ensuite le relais)
+replicas:
+  - name: catalog-service
+    count: 2
+  - name: booking-service
+    count: 2
+  - name: frontend
+    count: 2
+patches:
+  # Images toujours retirées du registre en cloud (pas d'image préchargée comme sur minikube)
+  - target:
+      kind: Deployment
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/imagePullPolicy
+        value: Always
+  # Répartition des réplicas sur plusieurs zones/nœuds
+  - target:
+      kind: Deployment
+    patch: |-
+      - op: add
+        path: /spec/template/spec/topologySpreadConstraints
+        value:
+          - maxSkew: 1
+            topologyKey: topology.kubernetes.io/zone
+            whenUnsatisfiable: ScheduleAnyway
+            # Étalement calculé par Deployment (valeur du label "app" du pod)
+            labelSelector:
+              matchExpressions:
+                - { key: app, operator: Exists }
+            matchLabelKeys: ["app"]
+  # Volume PostgreSQL plus grand, sur disque SSD (StorageClass GKE)
+  - target:
+      kind: StatefulSet
+      name: postgres
+    patch: |-
+      - op: replace
+        path: /spec/volumeClaimTemplates/0/spec/resources/requests/storage
+        value: 10Gi
+      - op: add
+        path: /spec/volumeClaimTemplates/0/spec/storageClassName
+        value: premium-rwo

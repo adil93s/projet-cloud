@@ -1,11 +1,16 @@
 #!/usr/bin/env bash
 # Installe Istio (mode sidecar) via les charts Helm officiels, sans istioctl.
-# Usage : ./scripts/install-istio.sh [contexte-kubectl]
+# Usage : [ISTIO_PLATFORM=gke] ./scripts/install-istio.sh [contexte-kubectl]
 set -euo pipefail
 
 ISTIO_VERSION="1.32.0"          # supporte Kubernetes 1.33 à 1.37
 CTX="${1:-minikube}"
 H="helm --kube-context ${CTX}"
+# Plateforme Istio : vide pour minikube, "gke" pour Google Kubernetes Engine (profil platform-gke)
+PLATFORM_ARGS=()
+if [[ -n "${ISTIO_PLATFORM:-}" ]]; then
+  PLATFORM_ARGS=(--set "global.platform=${ISTIO_PLATFORM}")
+fi
 
 helm repo add istio https://blob.istio.io/istio-release/charts >/dev/null 2>&1 || true
 helm repo update istio >/dev/null
@@ -16,13 +21,13 @@ $H upgrade --install istio-base istio/base -n istio-system --create-namespace \
 
 # Istio CNI : configure la redirection du trafic au niveau du nœud. Les pods n'ont plus besoin du
 # conteneur d'init privilégié istio-init (NET_ADMIN/NET_RAW) et respectent les Pod Security Standards.
-$H upgrade --install istio-cni istio/cni -n istio-system --version "${ISTIO_VERSION}" \
+$H upgrade --install istio-cni istio/cni -n istio-system --version "${ISTIO_VERSION}" ${PLATFORM_ARGS[@]+"${PLATFORM_ARGS[@]}"} \
   --set cni.resources.requests.cpu=20m \
   --set cni.resources.requests.memory=64Mi \
   --wait
 
 # Plan de contrôle : ressources réduites pour tenir dans un minikube de 6 Go
-$H upgrade --install istiod istio/istiod -n istio-system --version "${ISTIO_VERSION}" \
+$H upgrade --install istiod istio/istiod -n istio-system --version "${ISTIO_VERSION}" ${PLATFORM_ARGS[@]+"${PLATFORM_ARGS[@]}"} \
   --set pilot.resources.requests.cpu=100m \
   --set pilot.resources.requests.memory=256Mi \
   --set pilot.autoscaleEnabled=false \
