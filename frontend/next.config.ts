@@ -14,11 +14,18 @@ const nextConfig: NextConfig = {
       },
     },
   },
-  // En développement local uniquement : /api est relayé vers la gateway (ex. https://localhost:8443).
-  // Dans Kubernetes, c'est la gateway Istio qui route /api vers les microservices.
+  // En développement local uniquement (next dev) : /api est relayé vers les microservices lancés
+  // avec "./mvnw spring-boot:run". Dans Kubernetes, c'est la gateway Istio qui route /api.
   async rewrites() {
-    const target = process.env.API_PROXY_TARGET;
-    return target ? [{ source: "/api/:path*", destination: `${target}/api/:path*` }] : [];
+    if (process.env.NODE_ENV === "production") return [];
+    const catalog = process.env.CATALOG_URL ?? "http://localhost:8080";
+    const booking = process.env.BOOKING_URL ?? "http://localhost:8081";
+    return [
+      { source: "/api/events", destination: `${catalog}/api/events` },
+      { source: "/api/events/:path*", destination: `${catalog}/api/events/:path*` },
+      { source: "/api/bookings", destination: `${booking}/api/bookings` },
+      { source: "/api/bookings/:path*", destination: `${booking}/api/bookings/:path*` },
+    ];
   },
 };
 
