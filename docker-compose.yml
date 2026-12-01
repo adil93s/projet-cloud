@@ -1,0 +1,71 @@
+# Lancement local complet : docker compose up --build  →  http://localhost:8000
+# Mots de passe par défaut pour le dev uniquement (surchargeables via un fichier .env).
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      CATALOG_DB_PASSWORD: ${CATALOG_DB_PASSWORD:-catalog}
+      BOOKING_DB_PASSWORD: ${BOOKING_DB_PASSWORD:-booking}
+    volumes:
+      - ./infra/postgres/init-databases.sh:/docker-entrypoint-initdb.d/init-databases.sh:ro
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      retries: 10
+
+  catalog-service:
+    build:
+      context: .
+      dockerfile: services/catalog-service/Dockerfile
+    image: adil93s/billetterie-catalog:dev
+    environment:
+      SPRING_PROFILES_ACTIVE: postgres
+      DB_HOST: postgres
+      DB_PASSWORD: ${CATALOG_DB_PASSWORD:-catalog}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8081/actuator/health/readiness"]
+      interval: 5s
+      retries: 20
+
+  booking-service:
+    build:
+      context: .
+      dockerfile: services/booking-service/Dockerfile
+    image: adil93s/billetterie-booking:dev
+    environment:
+      SPRING_PROFILES_ACTIVE: postgres
+      DB_HOST: postgres
+      DB_PASSWORD: ${BOOKING_DB_PASSWORD:-booking}
+      CATALOG_GRPC_TARGET: static://catalog-service:9090
+    depends_on:
+      postgres:
+        condition: service_healthy
+      catalog-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8082/actuator/health/readiness"]
+      interval: 5s
+      retries: 20
+
+  # Seul point d'entrée exposé sur la machine (les services restent sur le réseau interne)
+  gateway:
+    image: nginx:1.29-alpine
+    volumes:
+      - ./infra/gateway/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "8000:80"
+    depends_on:
+      catalog-service:
+        condition: service_healthy
+      booking-service:
+        condition: service_healthy
+
+volumes:
+  postgres-data:
