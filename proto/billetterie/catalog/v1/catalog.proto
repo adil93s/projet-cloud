@@ -1,0 +1,56 @@
+syntax = "proto3";
+
+package billetterie.catalog.v1;
+
+option java_multiple_files = true;
+option java_package = "fr.efrei.billetterie.catalog.grpc.v1";
+option java_outer_classname = "CatalogProto";
+
+// Contrat interne entre booking-service (client) et catalog-service (serveur).
+// Le catalogue reste seul maître du nombre de places : la réservation passe
+// toujours par ReserveSeats, l'annulation par ReleaseSeats.
+service CatalogService {
+  rpc GetEvent(GetEventRequest) returns (Event);
+
+  // Retire `quantity` places de façon atomique.
+  // NOT_FOUND si l'événement n'existe pas, FAILED_PRECONDITION s'il n'y a plus assez de places.
+  rpc ReserveSeats(ReserveSeatsRequest) returns (ReserveSeatsResponse);
+
+  // Rend `quantity` places (annulation d'une réservation).
+  rpc ReleaseSeats(ReleaseSeatsRequest) returns (ReleaseSeatsResponse);
+}
+
+message GetEventRequest {
+  int64 event_id = 1;
+}
+
+message Event {
+  int64 id = 1;
+  string title = 2;
+  string venue = 3;
+  string city = 4;
+  // Date de début, ISO-8601 (ex. 2027-03-14T20:00:00Z).
+  string starts_at = 5;
+  // Prix unitaire en centimes d'euro.
+  int64 price_cents = 6;
+  int32 total_seats = 7;
+  int32 available_seats = 8;
+}
+
+message ReserveSeatsRequest {
+  int64 event_id = 1;
+  int32 quantity = 2;
+}
+
+message ReserveSeatsResponse {
+  Event event = 1;
+}
+
+message ReleaseSeatsRequest {
+  int64 event_id = 1;
+  int32 quantity = 2;
+}
+
+message ReleaseSeatsResponse {
+  int32 available_seats = 1;
+}
