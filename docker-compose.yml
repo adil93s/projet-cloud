@@ -21,7 +21,7 @@ services:
     build:
       context: .
       dockerfile: services/catalog-service/Dockerfile
-    image: adil93s/billetterie-catalog:dev
+    image: adil93r/billetterie-catalog:dev
     environment:
       SPRING_PROFILES_ACTIVE: postgres
       DB_HOST: postgres
@@ -38,7 +38,7 @@ services:
     build:
       context: .
       dockerfile: services/booking-service/Dockerfile
-    image: adil93s/billetterie-booking:dev
+    image: adil93r/billetterie-booking:dev
     environment:
       SPRING_PROFILES_ACTIVE: postgres
       DB_HOST: postgres
@@ -57,7 +57,7 @@ services:
   frontend:
     build:
       context: frontend
-    image: adil93s/billetterie-frontend:dev
+    image: adil93r/billetterie-frontend:dev
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/"]
       interval: 5s

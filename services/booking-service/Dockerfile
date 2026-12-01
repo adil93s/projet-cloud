@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 # Contexte de build = racine du dépôt (le contrat gRPC est dans proto/) :
-#   docker build -f services/booking-service/Dockerfile -t adil93s/billetterie-booking .
+#   docker build -f services/booking-service/Dockerfile -t adil93r/billetterie-booking .
 
 # Le jar est le même sur toutes les architectures : on compile en natif
 FROM --platform=$BUILDPLATFORM maven:3.9-eclipse-temurin-21 AS build

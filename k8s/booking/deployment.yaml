@@ -33,7 +33,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: booking-service
-          image: adil93s/billetterie-booking:0.1.0
+          image: adil93r/billetterie-booking:0.1.0
           imagePullPolicy: IfNotPresent
           ports:
             - name: http

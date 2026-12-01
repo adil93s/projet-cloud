@@ -37,7 +37,7 @@ flowchart LR
 
 | Palier | Réalisation |
 |---|---|
-| **10/20** — un service, Docker, Docker Hub, Deployment, Service | Dockerfiles multi-étapes non root ; images publiées sur Docker Hub (`adil93s/billetterie-catalog`, `-booking`, `-frontend`, amd64 + arm64) ; [`k8s/catalog`](k8s/catalog) |
+| **10/20** — un service, Docker, Docker Hub, Deployment, Service | Dockerfiles multi-étapes non root ; images publiées sur Docker Hub (`adil93r/billetterie-catalog`, `-booking`, `-frontend`, amd64 + arm64) ; [`k8s/catalog`](k8s/catalog) |
 | **12/20** — gateway | Istio ingress gateway + VirtualService ([`k8s/istio`](k8s/istio)) : routage par chemin, timeouts, retries sur les lectures, disjoncteur |
 | **14/20** — deuxième service relié | `booking-service` appelle `catalog-service` en **gRPC** (bonus) à travers le mesh |
 | **16/20** — base de données | H2 en mémoire en dev (étape « in memory » du sujet), PostgreSQL en conteneur et sur Kubernetes, migrations Flyway |

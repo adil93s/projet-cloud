@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 TAG=${1:-0.1.0}
-REPO=${DOCKER_REPO:-adil93s}
+REPO=${DOCKER_REPO:-adil93r}
 PUSH=${2:-}
 
 build() { # nom, Dockerfile, contexte

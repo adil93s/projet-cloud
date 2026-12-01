@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.7
-#   docker build -t adil93s/billetterie-frontend frontend
+#   docker build -t adil93r/billetterie-frontend frontend
 
 FROM node:24-alpine AS deps
 WORKDIR /app
