@@ -15,13 +15,11 @@ for deploy in prometheus kiali grafana; do
   kubectl -n istio-system rollout status "deploy/${deploy}" --timeout=300s
 done
 
-# Ouverture de la collecte des métriques à travers les NetworkPolicy de l'application
-if kubectl get namespace billetterie >/dev/null 2>&1; then
-  kubectl apply -f infra/observability/allow-prometheus-scrape.yaml
-fi
+# La collecte à travers les NetworkPolicy de l'application est autorisée par
+# k8s/security/network-policies.yaml (règle allow-prometheus-scrape).
 
 cat <<MSG
 
   Kiali   : kubectl -n istio-system port-forward svc/kiali 20001:20001   -> http://localhost:20001
-  Grafana : kubectl -n istio-system port-forward svc/grafana 3000:3000   -> http://localhost:3000
+  Grafana : kubectl -n istio-system port-forward svc/grafana 3030:3000   -> http://localhost:3030
 MSG
