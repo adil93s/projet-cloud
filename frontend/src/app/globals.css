@@ -1,0 +1,85 @@
+@import "tailwindcss";
+@import "@heroui/styles";
+
+/* ---------- Thème : billetterie "soirée de spectacle" ---------- */
+:root {
+  --accent: oklch(0.64 0.21 28);            /* corail "rideau rouge" */
+  --accent-foreground: oklch(0.99 0 0);
+  --background: oklch(0.975 0.006 75);      /* papier ivoire */
+  --radius: 0.75rem;
+  --ink: oklch(0.2 0.03 280);               /* encre nuit pour le bandeau */
+  --gold: oklch(0.82 0.13 85);
+}
+
+@theme inline {
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-display-face), var(--font-body), ui-serif, serif;
+  --color-ink: var(--ink);
+  --color-gold: var(--gold);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background:
+    radial-gradient(1200px 500px at 85% -10%, oklch(0.93 0.05 40 / 0.6), transparent 60%),
+    var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+}
+
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+/* Bandeau d'accueil : nuit étoilée + projecteurs */
+.hero {
+  background:
+    radial-gradient(600px 300px at 15% 0%, oklch(0.64 0.21 28 / 0.45), transparent 70%),
+    radial-gradient(500px 260px at 90% 20%, oklch(0.82 0.13 85 / 0.3), transparent 70%),
+    linear-gradient(180deg, var(--ink), oklch(0.16 0.03 280));
+}
+
+/* Affiches générées : un dégradé par catégorie (pas d'image externe à charger) */
+.poster {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.poster::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(oklch(1 0 0 / 0.18) 1px, transparent 1px);
+  background-size: 14px 14px;
+  mask-image: linear-gradient(180deg, black, transparent 85%);
+  z-index: -1;
+}
+.poster-concert { background: linear-gradient(135deg, oklch(0.45 0.2 300), oklch(0.62 0.22 350)); }
+.poster-theatre { background: linear-gradient(135deg, oklch(0.4 0.15 25), oklch(0.6 0.2 30)); }
+.poster-sport { background: linear-gradient(135deg, oklch(0.42 0.13 255), oklch(0.62 0.15 220)); }
+.poster-festival { background: linear-gradient(135deg, oklch(0.62 0.17 60), oklch(0.75 0.16 95)); }
+.poster-conference { background: linear-gradient(135deg, oklch(0.38 0.08 180), oklch(0.58 0.12 165)); }
+
+/* Billet : découpe façon ticket */
+.ticket {
+  --notch: 14px;
+  mask:
+    radial-gradient(circle var(--notch) at 0 50%, transparent 98%, black) left / 51% 100% no-repeat,
+    radial-gradient(circle var(--notch) at 100% 50%, transparent 98%, black) right / 51% 100% no-repeat;
+}
+.ticket-divider {
+  border-left: 2px dashed oklch(0.85 0.01 75);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .card-lift {
+    transition: transform 200ms ease, box-shadow 200ms ease;
+  }
+  .card-lift:hover {
+    transform: translateY(-4px);
+  }
+}

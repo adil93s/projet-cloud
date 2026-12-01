@@ -33,3 +33,11 @@ spec:
         attempts: 2
         perTryTimeout: 4s
         retryOn: connect-failure,refused-stream,unavailable,503
+    # Tout le reste est servi par le front Next.js
+    - name: frontend
+      route:
+        - destination:
+            host: frontend.billetterie.svc.cluster.local
+            port:
+              number: 8080
+      timeout: 15s

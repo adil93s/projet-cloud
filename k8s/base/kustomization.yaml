@@ -20,6 +20,8 @@ resources:
   - catalog/service.yaml
   - booking/deployment.yaml
   - booking/service.yaml
+  - frontend/deployment.yaml
+  - frontend/service.yaml
   - istio/gateway.yaml
   - istio/virtualservice.yaml
   - istio/catalog-internal-virtualservice.yaml

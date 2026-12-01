@@ -83,3 +83,22 @@ spec:
       to:
         - operation:
             ports: ["5432"]
+---
+# Front : pages et ressources statiques en lecture seule depuis la gateway
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: frontend-from-gateway
+spec:
+  selector:
+    matchLabels:
+      app: frontend
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals: ["cluster.local/ns/istio-ingress/sa/istio-ingressgateway"]
+      to:
+        - operation:
+            ports: ["8080"]
+            methods: ["GET", "HEAD"]
