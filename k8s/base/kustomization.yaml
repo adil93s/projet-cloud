@@ -9,3 +9,5 @@ resources:
   - namespace.yaml
   - catalog/deployment.yaml
   - catalog/service.yaml
+  - istio/gateway.yaml
+  - istio/virtualservice.yaml

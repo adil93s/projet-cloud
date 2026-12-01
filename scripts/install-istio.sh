@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Installe Istio (mode sidecar) via les charts Helm officiels, sans istioctl.
+# Usage : ./scripts/install-istio.sh [contexte-kubectl]
+set -euo pipefail
+
+ISTIO_VERSION="1.32.0"          # supporte Kubernetes 1.33 à 1.37
+CTX="${1:-minikube}"
+H="helm --kube-context ${CTX}"
+
+helm repo add istio https://blob.istio.io/istio-release/charts >/dev/null 2>&1 || true
+helm repo update istio >/dev/null
+
+# CRD et ressources communes
+$H upgrade --install istio-base istio/base -n istio-system --create-namespace \
+  --version "${ISTIO_VERSION}" --set defaultRevision=default --wait
+
+# Plan de contrôle : ressources réduites pour tenir dans un minikube de 6 Go
+$H upgrade --install istiod istio/istiod -n istio-system --version "${ISTIO_VERSION}" \
+  --set pilot.resources.requests.cpu=100m \
+  --set pilot.resources.requests.memory=256Mi \
+  --set pilot.autoscaleEnabled=false \
+  --set global.proxy.resources.requests.cpu=20m \
+  --set global.proxy.resources.requests.memory=64Mi \
+  --set global.proxy.resources.limits.cpu=500m \
+  --set global.proxy.resources.limits.memory=256Mi \
+  --set meshConfig.accessLogFile=/dev/stdout \
+  --wait
+
+# Passerelle d'entrée dans son propre namespace (bonne pratique : séparée du plan de contrôle)
+kubectl --context "${CTX}" create namespace istio-ingress --dry-run=client -o yaml | kubectl --context "${CTX}" apply -f -
+$H upgrade --install istio-ingressgateway istio/gateway -n istio-ingress --version "${ISTIO_VERSION}" \
+  --set resources.requests.cpu=50m \
+  --set resources.requests.memory=128Mi \
+  --set autoscaling.enabled=false \
+  --wait
+
+kubectl --context "${CTX}" -n istio-system get pods
+kubectl --context "${CTX}" -n istio-ingress get pods,svc

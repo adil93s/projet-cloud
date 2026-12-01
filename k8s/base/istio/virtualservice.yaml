@@ -1,0 +1,25 @@
+# Routage HTTP par préfixe d'URL vers les microservices
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: billetterie
+spec:
+  hosts:
+    - "*"
+  gateways:
+    - billetterie-gateway
+  http:
+    - name: catalog-api
+      match:
+        - uri:
+            prefix: /api/events
+      route:
+        - destination:
+            host: catalog-service.billetterie.svc.cluster.local
+            port:
+              number: 8080
+      timeout: 10s
+      retries:
+        attempts: 2
+        perTryTimeout: 4s
+        retryOn: connect-failure,refused-stream,unavailable,503
