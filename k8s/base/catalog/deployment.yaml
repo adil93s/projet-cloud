@@ -23,7 +23,7 @@ spec:
       terminationGracePeriodSeconds: 30
       containers:
         - name: catalog-service
-          image: docker.io/aissiuuuu/catalog-service:0.2.0
+          image: docker.io/aissiuuuu/catalog-service:0.3.0
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -31,6 +31,21 @@ spec:
             - name: grpc
               containerPort: 9090
           env:
+            - name: DB_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: database-config
+                  key: CATALOG_DB_URL
+            - name: DB_USERNAME
+              valueFrom:
+                configMapKeyRef:
+                  name: database-config
+                  key: CATALOG_DB_USERNAME
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-credentials
+                  key: catalog-password
             - name: JAVA_TOOL_OPTIONS
               value: "-XX:+UseSerialGC -Xss512k"
           resources:

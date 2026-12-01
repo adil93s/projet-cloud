@@ -4,16 +4,21 @@ spring:
   threads:
     virtual:
       enabled: true
-  # Phase 1 : base H2 en mémoire, schéma généré par Hibernate et jeu de données de démo (data.sql)
+  # Base de données : PostgreSQL dans Kubernetes (variables injectées depuis ConfigMap et Secret),
+  # H2 en mémoire en mode PostgreSQL par défaut pour le développement local et les tests.
   datasource:
-    url: jdbc:h2:mem:catalog;DB_CLOSE_DELAY=-1
-    username: sa
-    password: ""
+    url: ${DB_URL:jdbc:h2:mem:catalog;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1}
+    username: ${DB_USERNAME:sa}
+    password: ${DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: 5
+  # Le schéma est géré exclusivement par Flyway ; Hibernate se contente de le valider
+  flyway:
+    locations: classpath:db/migration
   jpa:
     open-in-view: false
     hibernate:
-      ddl-auto: create-drop
-    defer-datasource-initialization: true
+      ddl-auto: validate
   lifecycle:
     timeout-per-shutdown-phase: 20s
 

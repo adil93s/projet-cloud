@@ -7,6 +7,10 @@ labels:
     includeSelectors: false
 resources:
   - namespace.yaml
+  - postgres/init-configmap.yaml
+  - postgres/db-configmap.yaml
+  - postgres/service.yaml
+  - postgres/statefulset.yaml
   - catalog/deployment.yaml
   - catalog/service.yaml
   - booking/deployment.yaml

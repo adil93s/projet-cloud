@@ -1,0 +1,10 @@
+# Paramètres de connexion non sensibles ; les mots de passe sont dans le Secret postgres-credentials
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: database-config
+data:
+  CATALOG_DB_URL: jdbc:postgresql://postgres:5432/catalog
+  CATALOG_DB_USERNAME: catalog_app
+  BOOKING_DB_URL: jdbc:postgresql://postgres:5432/booking
+  BOOKING_DB_USERNAME: booking_app

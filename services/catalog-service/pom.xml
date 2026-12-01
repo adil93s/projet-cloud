@@ -13,7 +13,7 @@
 
   <groupId>fr.efrei.billetterie</groupId>
   <artifactId>catalog-service</artifactId>
-  <version>0.2.0</version>
+  <version>0.3.0</version>
   <name>catalog-service</name>
   <description>Catalogue des événements et gestion des places disponibles</description>
 
@@ -41,6 +41,21 @@
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-grpc-server</artifactId>
+    </dependency>
+    <!-- Migrations de schéma versionnées -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-flyway</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.flywaydb</groupId>
+      <artifactId>flyway-database-postgresql</artifactId>
+    </dependency>
+    <!-- PostgreSQL dans Kubernetes, H2 (mode PostgreSQL) en local et pour les tests -->
+    <dependency>
+      <groupId>org.postgresql</groupId>
+      <artifactId>postgresql</artifactId>
+      <scope>runtime</scope>
     </dependency>
     <dependency>
       <groupId>com.h2database</groupId>

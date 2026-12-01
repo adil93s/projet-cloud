@@ -9,5 +9,5 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 
     Optional<Booking> findByReference(String reference);
 
-    List<Booking> findByCustomerEmailIgnoreCaseOrderByCreatedAtDesc(String email);
+    List<Booking> findByCustomerEmailOrderByCreatedAtDesc(String email);
 }

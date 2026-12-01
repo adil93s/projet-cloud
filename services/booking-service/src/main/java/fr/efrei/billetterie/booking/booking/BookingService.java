@@ -65,7 +65,7 @@ public class BookingService {
 
     @Transactional(readOnly = true)
     public List<Booking> findByEmail(String email) {
-        return repository.findByCustomerEmailIgnoreCaseOrderByCreatedAtDesc(email.trim());
+        return repository.findByCustomerEmailOrderByCreatedAtDesc(email.trim().toLowerCase());
     }
 
     static String newReference() {

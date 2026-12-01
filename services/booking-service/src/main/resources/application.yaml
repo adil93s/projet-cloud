@@ -4,14 +4,21 @@ spring:
   threads:
     virtual:
       enabled: true
+  # Base de données : PostgreSQL dans Kubernetes (variables injectées depuis ConfigMap et Secret),
+  # H2 en mémoire en mode PostgreSQL par défaut pour le développement local et les tests.
   datasource:
-    url: jdbc:h2:mem:booking;DB_CLOSE_DELAY=-1
-    username: sa
-    password: ""
+    url: ${DB_URL:jdbc:h2:mem:booking;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1}
+    username: ${DB_USERNAME:sa}
+    password: ${DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: 5
+  # Le schéma est géré exclusivement par Flyway ; Hibernate se contente de le valider
+  flyway:
+    locations: classpath:db/migration
   jpa:
     open-in-view: false
     hibernate:
-      ddl-auto: create-drop
+      ddl-auto: validate
   lifecycle:
     timeout-per-shutdown-phase: 20s
   # Canal gRPC vers le catalogue (nom DNS du Service Kubernetes)

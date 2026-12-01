@@ -1,0 +1,16 @@
+# Service "headless" : identité réseau stable pour le pod du StatefulSet (postgres-0.postgres)
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  labels:
+    app: postgres
+spec:
+  clusterIP: None
+  selector:
+    app: postgres
+  ports:
+    - name: tcp-postgres
+      port: 5432
+      targetPort: postgres
+      appProtocol: tcp

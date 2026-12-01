@@ -1,0 +1,19 @@
+# Script exécuté une seule fois, à la création du volume : une base et un utilisateur dédiés par
+# microservice (principe du moindre privilège : chaque service ne voit que ses propres données).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-init
+data:
+  01-create-databases.sh: |
+    #!/bin/sh
+    set -eu
+    psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname postgres \
+      -v catalog_pw="$CATALOG_DB_PASSWORD" -v booking_pw="$BOOKING_DB_PASSWORD" <<'SQL'
+    CREATE ROLE catalog_app LOGIN PASSWORD :'catalog_pw';
+    CREATE ROLE booking_app LOGIN PASSWORD :'booking_pw';
+    CREATE DATABASE catalog OWNER catalog_app;
+    CREATE DATABASE booking OWNER booking_app;
+    REVOKE CONNECT ON DATABASE catalog FROM PUBLIC;
+    REVOKE CONNECT ON DATABASE booking FROM PUBLIC;
+    SQL

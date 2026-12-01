@@ -23,12 +23,27 @@ spec:
       terminationGracePeriodSeconds: 30
       containers:
         - name: booking-service
-          image: docker.io/aissiuuuu/booking-service:0.1.0
+          image: docker.io/aissiuuuu/booking-service:0.2.0
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
               containerPort: 8080
           env:
+            - name: DB_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: database-config
+                  key: BOOKING_DB_URL
+            - name: DB_USERNAME
+              valueFrom:
+                configMapKeyRef:
+                  name: database-config
+                  key: BOOKING_DB_USERNAME
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-credentials
+                  key: booking-password
             - name: CATALOG_GRPC_TARGET
               value: static://catalog-service:9090
             - name: JAVA_TOOL_OPTIONS
