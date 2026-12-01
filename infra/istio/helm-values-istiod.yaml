@@ -1,0 +1,23 @@
+# Valeurs Helm du chart istio/istiod : équivalent de infra/istio/install.yaml (istioctl)
+meshConfig:
+  accessLogFile: /dev/stdout
+  # Les sidecars ne peuvent joindre que les services connus du mesh
+  outboundTrafficPolicy:
+    mode: REGISTRY_ONLY
+pilot:
+  autoscaleEnabled: false
+  # Redirection du trafic par le plugin CNI (pas d'init container NET_ADMIN)
+  cni:
+    enabled: true
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+global:
+  proxy:
+    resources:
+      requests:
+        cpu: 20m
+        memory: 64Mi
+      limits:
+        memory: 256Mi
