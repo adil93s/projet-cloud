@@ -4,55 +4,127 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial;
-  --font-display: var(--font-geist), ui-sans-serif, system-ui;
+  --font-sans: var(--font-inter-tight), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial;
+  --font-display: var(--font-bricolage), ui-sans-serif, system-ui;
+  --font-serif: var(--font-instrument), Georgia, serif;
+  --font-mono: var(--font-dm-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --color-signal: var(--signal);
+  --color-paper: var(--background);
+  --color-ink: var(--foreground);
+  --color-line: var(--border);
 }
 
-/* Palette sobre : boutons noir/blanc, une seule couleur d'accent pour les infos (places, prix). */
+/* Papier, encre noire, et un seul signal orange (places limitées, à l'affiche). */
 :root,
 [data-theme="light"] {
-  --background: #f5f5f4;
-  --foreground: #0c0a09;
-  --surface: #ffffff;
-  --surface-foreground: #0c0a09;
-  --surface-secondary: #f0efed;
-  --surface-secondary-foreground: #0c0a09;
-  --overlay: #ffffff;
-  --overlay-foreground: #0c0a09;
-  --muted: rgb(12 10 9 / 0.55);
-  --default: #ebe9e6;
-  --default-foreground: #0c0a09;
-  --field-background: #ffffff;
-  --field-foreground: #0c0a09;
-  --border: rgb(12 10 9 / 0.1);
-  --separator: rgb(12 10 9 / 0.08);
-  --accent: #0c0a09;
-  --accent-foreground: #ffffff;
-  --focus: #0c0a09;
+  --background: #f1ede4;
+  --foreground: #141210;
+  --surface: #fbf9f4;
+  --surface-foreground: #141210;
+  --surface-secondary: #e9e4d8;
+  --surface-secondary-foreground: #141210;
+  --overlay: #fbf9f4;
+  --overlay-foreground: #141210;
+  --muted: rgb(20 18 16 / 0.58);
+  --default: #e4dfd2;
+  --default-foreground: #141210;
+  --field-background: #f1ede4;
+  --field-foreground: #141210;
+  --field-placeholder: rgb(20 18 16 / 0.4);
+  --border: rgb(20 18 16 / 0.14);
+  --separator: rgb(20 18 16 / 0.12);
+  --accent: #141210;
+  --accent-foreground: #f1ede4;
+  --focus: #ff4f1a;
+  --signal: #ff4f1a;
 }
 
 [data-theme="dark"] {
   --background: #000000;
-  --foreground: #fafaf9;
-  --surface: #161616;
-  --surface-foreground: #fafaf9;
-  --surface-secondary: #1f1f1f;
-  --surface-secondary-foreground: #fafaf9;
-  --overlay: #161616;
-  --overlay-foreground: #fafaf9;
-  --muted: rgb(250 250 249 / 0.55);
-  --default: #262626;
-  --default-foreground: #fafaf9;
-  --field-background: #1f1f1f;
-  --field-foreground: #fafaf9;
-  --border: rgb(250 250 249 / 0.1);
-  --separator: rgb(250 250 249 / 0.08);
-  --accent: #fafaf9;
-  --accent-foreground: #0c0a09;
-  --focus: #fafaf9;
+  --foreground: #f1ede4;
+  --surface: #111110;
+  --surface-foreground: #f1ede4;
+  --surface-secondary: #1c1b19;
+  --surface-secondary-foreground: #f1ede4;
+  --overlay: #111110;
+  --overlay-foreground: #f1ede4;
+  --muted: rgb(241 237 228 / 0.55);
+  --default: #1f1e1c;
+  --default-foreground: #f1ede4;
+  --field-background: #1c1b19;
+  --field-foreground: #f1ede4;
+  --field-placeholder: rgb(241 237 228 / 0.35);
+  --border: rgb(241 237 228 / 0.14);
+  --separator: rgb(241 237 228 / 0.12);
+  --accent: #f1ede4;
+  --accent-foreground: #000000;
+  --focus: #ff6a3d;
+  --signal: #ff6a3d;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
+}
+
+::selection {
+  background: var(--signal);
+  color: #fff;
+}
+
+/* Titres d'affiche : Bricolage Grotesque resserrée (axe de largeur variable). */
+.font-poster {
+  font-family: var(--font-bricolage);
+  font-variation-settings: "wdth" 75, "opsz" 96;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 0.86;
+  text-transform: uppercase;
+}
+
+/* Bandeau défilant */
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+.marquee-track {
+  animation: marquee 40s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track {
+    animation: none;
+  }
+}
+
+/* Billet : deux encoches rondes de part et d'autre de la ligne de découpe du talon. */
+.ticket {
+  --notch: 12px;
+  --stub: 200px;
+  --cut: #0000 var(--notch), #000 calc(var(--notch) + 0.5px);
+  mask:
+    radial-gradient(circle at calc(100% - var(--stub)) 0, var(--cut)) top / 100% 51% no-repeat,
+    radial-gradient(circle at calc(100% - var(--stub)) 100%, var(--cut)) bottom / 100% 51% no-repeat;
+}
+@media (max-width: 639px) {
+  .ticket {
+    --stub-h: 104px;
+    mask:
+      radial-gradient(circle at 0 calc(100% - var(--stub-h)), var(--cut)) left / 51% 100% no-repeat,
+      radial-gradient(circle at 100% calc(100% - var(--stub-h)), var(--cut)) right / 51% 100% no-repeat;
+  }
+}
+
+/* Léger grain de papier sur tout le site */
+.paper-grain::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.dark .paper-grain::before {
+  opacity: 0.08;
 }
