@@ -1,0 +1,33 @@
+# Disjoncteur (circuit breaker) : une réplique qui renvoie des 5xx en série est
+# écartée du load balancing pendant 30 s. Le mTLS entre sidecars est automatique.
+apiVersion: networking.istio.io/v1
+kind: DestinationRule
+metadata:
+  name: catalog-service
+spec:
+  host: catalog-service
+  trafficPolicy:
+    connectionPool:
+      tcp:
+        maxConnections: 100
+      http:
+        http2MaxRequests: 200
+        maxRequestsPerConnection: 0
+    outlierDetection:
+      consecutive5xxErrors: 5
+      interval: 10s
+      baseEjectionTime: 30s
+      maxEjectionPercent: 50
+---
+apiVersion: networking.istio.io/v1
+kind: DestinationRule
+metadata:
+  name: booking-service
+spec:
+  host: booking-service
+  trafficPolicy:
+    outlierDetection:
+      consecutive5xxErrors: 5
+      interval: 10s
+      baseEjectionTime: 30s
+      maxEjectionPercent: 50

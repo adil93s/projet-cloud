@@ -1,0 +1,44 @@
+# istioctl install -f infra/istio/install.yaml -y
+# Profil "default" (istiod + ingress gateway) avec des réservations adaptées à minikube.
+apiVersion: install.istio.io/v1alpha1
+kind: IstioOperator
+spec:
+  profile: default
+  meshConfig:
+    accessLogFile: /dev/stdout
+    # Les sidecars ne peuvent joindre que les services connus du mesh :
+    # aucune sortie vers Internet depuis les pods de l'application.
+    outboundTrafficPolicy:
+      mode: REGISTRY_ONLY
+  components:
+    # Plugin CNI : la redirection du trafic vers Envoy est faite par un agent sur
+    # le nœud. Les pods n'ont plus besoin d'init container NET_ADMIN et restent
+    # compatibles avec le profil Pod Security "restricted" du namespace.
+    cni:
+      enabled: true
+      namespace: istio-system
+    pilot:
+      k8s:
+        resources:
+          requests:
+            cpu: 100m
+            memory: 256Mi
+    ingressGateways:
+      - name: istio-ingressgateway
+        enabled: true
+        k8s:
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+          hpaSpec:
+            minReplicas: 1
+  values:
+    global:
+      proxy:
+        resources:
+          requests:
+            cpu: 20m
+            memory: 64Mi
+          limits:
+            memory: 256Mi

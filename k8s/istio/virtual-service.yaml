@@ -1,0 +1,46 @@
+# Routage de la gateway : /api/events → catalogue, /api/bookings → réservations, le reste → front.
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: billetterie
+spec:
+  hosts:
+    - "*"
+  gateways:
+    - billetterie-gateway
+  http:
+    - name: catalog-api
+      match:
+        - uri:
+            prefix: /api/events
+      route:
+        - destination:
+            host: catalog-service
+            port:
+              number: 8081
+      timeout: 5s
+      # Lectures idempotentes : on peut rejouer sur une autre réplique si une instance tombe
+      retries:
+        attempts: 3
+        perTryTimeout: 2s
+        retryOn: connect-failure,refused-stream,unavailable,reset,503
+    - name: booking-api
+      match:
+        - uri:
+            prefix: /api/bookings
+      route:
+        - destination:
+            host: booking-service
+            port:
+              number: 8082
+      # Une réservation n'est pas idempotente : jamais de nouvelle tentative automatique
+      timeout: 10s
+      retries:
+        attempts: 0
+    - name: frontend
+      route:
+        - destination:
+            host: frontend
+            port:
+              number: 3000
+      timeout: 15s

@@ -18,6 +18,10 @@ resources:
   - booking/service.yaml
   - frontend/deployment.yaml
   - frontend/service.yaml
+  # Gateway Istio et règles de trafic (Istio doit être installé : infra/istio/install.yaml)
+  - istio/gateway.yaml
+  - istio/virtual-service.yaml
+  - istio/destination-rules.yaml
 
 configMapGenerator:
   - name: postgres-init
