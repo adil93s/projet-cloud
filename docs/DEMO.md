@@ -51,7 +51,7 @@ k scale deploy/catalog-service --replicas=2 && k rollout status deploy/catalog-s
 ## 1:45 – 2:30 · Sécurité
 
 ```bash
-curl -s -o /dev/null -w "%{http_code} -> %{redirect_url}\n" http://localhost:8080/    # 301 vers HTTPS
+curl -s -o /dev/null -w "%{http_code} -> %{redirect_url}\n" http://localhost:8088/    # 301 vers HTTPS
 curl -sk -X POST https://localhost:8443/api/events -H 'Content-Type: application/json' -d '{}'; echo   # 403
 # mTLS STRICT : un appel en clair vers le port gRPC est coupé (code 56)
 k exec deploy/booking-service -c istio-proxy -- curl -sS -m 3 http://catalog-service:9090/; echo "code $?"
@@ -71,7 +71,9 @@ k delete pod postgres-0 && k rollout status statefulset/postgres
 curl -sk "https://localhost:8443/api/bookings?email=<e-mail utilisé>" | head -c 300; echo
 ```
 
-> « Les données survivent au redémarrage grâce au volume persistant. Le même `k8s/` se déploie sur
-> GKE avec `overlays/cloud` (autoscaling, PodDisruptionBudget, multi-zones) : voir docs/CLOUD.md. »
+> « Les données survivent au redémarrage grâce au volume persistant. Le même `k8s/` tourne sur
+> Azure (AKS) avec `overlays/cloud` (autoscaling, PodDisruptionBudget, répartition sur les nœuds)
+> et une adresse publique en HTTPS Let's Encrypt ; la variante Google Cloud est prête
+> (`make gke-up`) : voir docs/CLOUD.md. »
 
 *Aïssa MEHENNI et Adil CHETOUANI*

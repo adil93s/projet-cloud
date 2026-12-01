@@ -1,103 +1,94 @@
-# Déploiement cloud (GKE)
+# Déploiement cloud
 
-> Préparation du palier 20/20. **Rien n'a été déployé dans le cloud** : un cluster GKE est facturé à
-> l'heure (nœuds, disques, load balancer). Estimez le coût avec le
-> [simulateur de prix Google Cloud](https://cloud.google.com/products/calculator) et supprimez le
-> cluster après la démonstration (étape 6).
+Le palier 20/20 est rempli sur **Azure Kubernetes Service** (abonnement Azure for Students).
+Les manifests de `k8s/` sont repris tels quels ; l'overlay Kustomize `overlays/cloud` ajoute
+seulement ce qui a du sens dans le cloud. Le même overlay sert à la variante **Google Cloud
+(GKE)**, prête mais pas encore exécutée.
 
-Les manifests de `k8s/` sont repris tels quels. L'overlay Kustomize `overlays/cloud` ajoute seulement
-ce qui a du sens dans le cloud :
-
-| | `k8s/` (minikube) | `overlays/cloud` (GKE) |
+| | `k8s/` (minikube) | `overlays/cloud` (AKS ou GKE) |
 |---|---|---|
 | Réplicas | 2 | 2 à 6 (HorizontalPodAutoscaler sur la CPU) |
 | Maintenance des nœuds | — | PodDisruptionBudget (au moins 1 pod disponible) |
-| Placement | — | répartition des réplicas sur les zones de la région |
-| Images | `IfNotPresent` (chargées dans minikube) | `Always`, tirées de Docker Hub (`adil93s/billetterie-*`) |
-| Volume PostgreSQL | 1 Gi | 10 Gi SSD (`premium-rwo`) |
-| NetworkPolicy | Calico | GKE Dataplane V2 |
+| Placement | — | réplicas d'un même service sur des nœuds différents |
+| Images | `IfNotPresent` (chargées dans minikube) | `Always`, tirées de Docker Hub (`adil93r/billetterie-*`) |
+| HTTPS | certificat auto-signé (`scripts/gen-tls.sh`) | Let's Encrypt via cert-manager (`infra/cloud/`) |
+| NetworkPolicy | Calico | Calico (AKS) ou Dataplane V2 (GKE) |
 
 ```bash
 make cloud-render    # manifests générés
 make validate        # kubeconform sur k8s/ et overlays/cloud
 ```
 
-## 1. Prérequis
+L'adresse publique est `billetterie.<ip>.sslip.io` : sslip.io résout ce nom vers l'IP de la
+gateway Istio, ce qui permet un vrai certificat Let's Encrypt sans acheter de nom de domaine.
+Le challenge HTTP-01 de Let's Encrypt est servi par la gateway Istio elle-même.
 
-- Projet Google Cloud avec facturation activée, `gcloud` authentifié (`gcloud auth login`).
-- `kubectl`, `helm`, `openssl`.
-- Images publiées en multi-architecture sur Docker Hub (CI sur `main`, ou `make images-push`).
-
-## 2. Cluster
+## Azure (AKS) — déployé
 
 ```bash
-export PROJECT_ID=<projet>
-export REGION=europe-west9                      # Paris
-gcloud config set project "$PROJECT_ID"
-gcloud services enable container.googleapis.com
-
-# Régional (1 nœud par zone, soit 3), Dataplane V2 pour appliquer les NetworkPolicy
-gcloud container clusters create billetterie \
-  --region "$REGION" --num-nodes 1 --machine-type e2-standard-4 \
-  --enable-dataplane-v2 --enable-shielded-nodes \
-  --workload-pool "$PROJECT_ID.svc.id.goog" --release-channel regular
-
-gcloud container clusters get-credentials billetterie --region "$REGION"
+az login
+make aks-up      # ou ./scripts/aks-up.sh : crée ou relance le cluster, affiche l'adresse
+make aks-down    # arrête le cluster (relance : make aks-up)
 ```
 
-## 3. Istio, certificat et mots de passe
+| Paramètre | Valeur |
+|---|---|
+| Région | `denmarkeast` |
+| Nœuds | 2 × `Standard_B2als_v2` (2 vCPU, 4 Go) |
+| Réseau | Azure CNI overlay + Calico |
+| Plan de contrôle | tier gratuit |
+
+Azure for Students limite les régions (Italie du Nord, Espagne centrale, Suisse du Nord,
+Danemark de l'Est, Autriche de l'Est) et les tailles de VM accessibles à AKS : le Danemark de
+l'Est est la seule de ces régions qui propose de petites VM avec du quota.
+
+## Google Cloud (GKE) — variante prête
 
 ```bash
-# Istio 1.32 par Helm avec le profil de plateforme GKE (chemins du plugin CNI)
-ISTIO_PLATFORM=gke ./scripts/install-istio-helm.sh
-
-./scripts/gen-tls.sh billetterie.example.com    # auto-signé, pour un premier test
-./scripts/gen-secrets.sh                         # k8s/secrets/*.env, jamais commités
+gcloud auth login
+gcloud components install gke-gcloud-auth-plugin
+PROJECT=<id-du-projet> make gke-up     # crée ou relance le cluster, affiche l'adresse
+PROJECT=<id-du-projet> make gke-down   # nœuds ramenés à 0
 ```
 
-Avec un vrai nom de domaine, remplacer le certificat auto-signé par un certificat Let's Encrypt
-géré par [cert-manager](https://cert-manager.io/docs/), écrit dans le même Secret
-`istio-system/billetterie-tls` : la `Gateway` n'a pas à changer.
+`scripts/gke-up.sh` crée un cluster **zonal** à Paris (`europe-west9-a`, 2 × `e2-medium`,
+Dataplane V2), installe Istio avec Helm et le profil de plateforme GKE
+(`ISTIO_PLATFORM=gke scripts/install-istio-helm.sh`), puis lance la même suite que sur AKS
+(`scripts/cloud-deploy.sh`). Un cluster zonal évite les frais du plan de contrôle (crédit
+gratuit GKE) ; un cluster régional à 3 nœuds coûterait environ trois fois plus.
 
-L'installation Helm reprend les mêmes noms que `infra/istio/install.yaml` (gateway
-`istio-ingressgateway` dans `istio-system`, identité `istio-ingressgateway-service-account`) :
-les AuthorizationPolicy et NetworkPolicy de `k8s/security` fonctionnent sans modification.
+Google Cloud facture la carte du compte : il n'y a pas d'offre étudiant sans carte, hors
+coupons distribués par un enseignant. Prévoir une alerte de budget sur le projet.
 
-## 4. Application
+## Coûts et marche/arrêt
+
+Un cluster est facturé à l'heure, qu'il serve des visiteurs ou non. Ordres de grandeur pour
+2 petits nœuds allumés en continu :
+
+| | Par mois | Arrêté |
+|---|---|---|
+| AKS (2 × B2als_v2, load balancer, IP, disques) | environ 80 à 90 € | quelques euros (disques, IP) |
+| GKE (2 × e2-medium, load balancer, IP, disques) | environ 80 à 100 $ | load balancer, IP et disques restent facturés |
+
+Le crédit Azure for Students (100 $) ne suffit donc pas pour un cluster allumé plusieurs mois :
+on l'arrête entre les démos (`make aks-down`) et on le relance avant (`make aks-up`, une
+dizaine de minutes). L'IP publique peut changer à la relance : l'adresse s'affiche à la fin du
+script et un nouveau certificat est demandé automatiquement.
+
+## Vérifications
 
 ```bash
-kubectl apply -k overlays/cloud
-kubectl -n billetterie rollout status statefulset/postgres
-for d in catalog-service booking-service frontend; do kubectl -n billetterie rollout status deploy/$d; done
-
-# IP publique du load balancer de la gateway
-kubectl -n istio-system get svc istio-ingressgateway -o jsonpath='{.status.loadBalancer.ingress[0].ip}'
-```
-
-Faire pointer un enregistrement DNS `A` vers cette IP.
-
-## 5. Vérifications
-
-```bash
-IP=$(kubectl -n istio-system get svc istio-ingressgateway -o jsonpath='{.status.loadBalancer.ingress[0].ip}')
-curl -k "https://$IP/api/events" | head -c 300; echo
+H=billetterie.<ip>.sslip.io
+curl -sI http://$H/ | head -1                              # 301 vers HTTPS
+curl -s https://$H/api/events | head -c 200; echo          # certificat valide, sans -k
+curl -s -o /dev/null -w "%{http_code}\n" -X POST https://$H/api/events   # 403 (Istio)
 kubectl -n billetterie get hpa,pdb
-kubectl -n billetterie get pods -o wide          # réplicas répartis sur plusieurs zones
-./scripts/install-observability.sh               # Prometheus, Kiali, Grafana (facultatif)
+kubectl -n billetterie get pods -o wide                    # réplicas répartis sur les 2 nœuds
 ```
 
-## 6. Suppression (arrête la facturation)
+## Supprimer
 
 ```bash
-gcloud container clusters delete billetterie --region "$REGION"
+./scripts/aks-down.sh --delete                  # tout le groupe de ressources Azure
+PROJECT=<id> ./scripts/gke-down.sh --delete     # le cluster GKE
 ```
-
-Vérifier ensuite dans *Compute Engine → Disques* qu'aucun disque persistant ne reste.
-
-## Variante AKS (Azure)
-
-Même démarche : `az aks create --network-plugin azure --network-policy calico …`, puis
-`./scripts/install-istio-helm.sh` (sans `ISTIO_PLATFORM`), et StorageClass `managed-csi-premium`
-au lieu de `premium-rwo` dans `overlays/cloud/kustomization.yaml`.
-
-*Aïssa MEHENNI et Adil CHETOUANI*

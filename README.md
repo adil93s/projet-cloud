@@ -7,7 +7,9 @@ derrière une **gateway Istio**, avec un front **Next.js + HeroUI**.
 
 Projet réalisé en binôme : Adil Chetouani et Aïssa Mehenni.
 
-**En ligne : https://billetterie.9-205-150-115.sslip.io** (Azure Kubernetes Service, certificat Let's Encrypt)
+**Déployé sur Azure Kubernetes Service** avec une adresse publique en HTTPS (Let's Encrypt).
+Le cluster est arrêté entre les démos pour préserver le crédit étudiant : `make aks-up` le
+relance et affiche l'adresse (voir [docs/CLOUD.md](docs/CLOUD.md)).
 
 ## Architecture
 
@@ -42,8 +44,8 @@ flowchart LR
 | **14/20** — deuxième service relié | `booking-service` appelle `catalog-service` en **gRPC** (bonus) à travers le mesh |
 | **16/20** — base de données | H2 en mémoire en dev (étape « in memory » du sujet), PostgreSQL en conteneur et sur Kubernetes, migrations Flyway |
 | **18/20** — sécurité | mTLS STRICT, AuthorizationPolicy en refus par défaut, NetworkPolicy (Calico), RBAC, HTTPS, Pod Security « restricted », Secrets jamais commités, sortie Internet bloquée, scans Trivy en CI |
-| **20/20** — cloud | Déployé sur **Azure Kubernetes Service** (Danemark de l'Est, 2 nœuds) avec les mêmes manifests ; adresse publique en HTTPS, certificat **Let's Encrypt** obtenu par **cert-manager** ([`infra/aks`](infra/aks), [`scripts/aks-up.sh`](scripts/aks-up.sh)) |
-| Bonus | gRPC, front-end, CI GitHub Actions |
+| **20/20** — cloud | Déployé sur **Azure Kubernetes Service** (Danemark de l'Est, 2 nœuds) avec les mêmes manifests et l'overlay [`overlays/cloud`](overlays/cloud) (HPA, PodDisruptionBudget, répartition sur les nœuds) ; adresse publique en HTTPS, certificat **Let's Encrypt** obtenu par **cert-manager**. Variante **Google Cloud (GKE)** prête : `make gke-up` ([docs/CLOUD.md](docs/CLOUD.md)) |
+| Bonus | gRPC, front-end, CI GitHub Actions, Istio par **Helm**, observabilité (**Prometheus, Kiali, Grafana**), images signées (**cosign**, SBOM, provenance SLSA) |
 
 ## Lancer le projet
 
@@ -76,29 +78,31 @@ kubectl -n istio-system port-forward svc/istio-ingressgateway 8443:443
 
 et ouvrir https://localhost:8443 (certificat auto-signé).
 
-### Sur Azure (AKS)
+### Variante pas à pas, avec Helm
 
-Prérequis : un abonnement Azure (ici Azure for Students), `az login`, `kubectl`, `istioctl`.
-
-```bash
-./scripts/aks-up.sh
-```
-
-Le script crée le cluster AKS (2 × `Standard_B2als_v2`, Calico, plan de contrôle
-gratuit), installe Istio et cert-manager, récupère l'IP publique de la gateway,
-demande un certificat Let's Encrypt pour `billetterie.<ip>.sslip.io` (challenge
-HTTP-01 servi par la gateway Istio), puis déploie `k8s/` avec les images de
-Docker Hub. Il affiche l'adresse finale.
-
-Azure for Students n'autorise que certaines régions et tailles de VM : le
-Danemark de l'Est est la région qui propose la famille B avec du quota.
-
-Pour préserver le crédit :
+Le [`Makefile`](Makefile) enchaîne les mêmes étapes (`make help`), avec Istio installé par
+les charts Helm officiels au lieu d'istioctl :
 
 ```bash
-./scripts/aks-down.sh            # arrête les VM (relance : aks-up.sh, l'IP peut changer)
-./scripts/aks-down.sh --delete   # supprime tout le groupe de ressources
+make cluster istio deploy    # minikube, Istio (Helm), application
+make observability           # Prometheus, Kiali, Grafana
+make demo                    # https://localhost:8443
+make kiali                   # graphe du mesh : http://localhost:20001
 ```
+
+Déroulé de soutenance en 3 minutes : [docs/DEMO.md](docs/DEMO.md).
+
+### Dans le cloud (Azure AKS, ou Google GKE)
+
+```bash
+az login && make aks-up                 # Azure : crée ou relance le cluster, affiche l'adresse
+make aks-down                           # arrête le cluster entre les démos
+PROJECT=<id> make gke-up                # variante Google Cloud, même overlay
+```
+
+Les scripts créent le cluster, installent Istio et cert-manager, demandent un certificat
+Let's Encrypt pour `billetterie.<ip>.sslip.io` puis appliquent `overlays/cloud` avec les
+images Docker Hub. Régions, tailles de VM, coûts et arrêt : [docs/CLOUD.md](docs/CLOUD.md).
 
 ### Développement
 
@@ -138,13 +142,15 @@ assez de places, 503 catalogue indisponible (échéance gRPC de 3 s).
 | Sortie Internet bloquée | `outboundTrafficPolicy: REGISTRY_ONLY` | les pods ne joignent que les services du mesh |
 | Images et manifests scannés | Trivy en CI, [`.trivyignore`](.trivyignore) justifié | Guava corrigée (CVE HIGH) |
 | Registre | publication en CI avec un jeton d'accès Docker Hub, jamais le mot de passe | secrets GitHub `DOCKERHUB_USERNAME` / `DOCKERHUB_TOKEN` |
+| Chaîne d'approvisionnement | images publiées avec SBOM et provenance SLSA, signées par cosign (sans clé, identité OIDC GitHub) | `cosign verify` sur l'image publiée |
 
 ## Intégration continue
 
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) : tests Maven des deux
 services, lint + typage + build du front, rendu kustomize et contrôle Trivy des
 manifests ; sur `main`, build des images, scan de vulnérabilités, puis publication
-multi-architecture sur Docker Hub (si les secrets sont configurés).
+multi-architecture sur Docker Hub (`adil93r/billetterie-*`, tags `0.1.0`, `latest`,
+`sha-…`) avec SBOM, provenance et signature cosign.
 
 ## Structure
 
@@ -153,8 +159,11 @@ proto/                 contrat gRPC
 services/              catalog-service, booking-service (Spring Boot)
 frontend/              Next.js + HeroUI
 k8s/                   manifests (kustomize) : app, istio/, security/
-infra/                 installation Istio, gateway nginx (compose), cert-manager (AKS)
-scripts/               minikube-up, aks-up/aks-down, build-images, gen-secrets, gen-tls
+overlays/cloud/        overlay cloud : HPA, PodDisruptionBudget, répartition, images Docker Hub
+infra/                 Istio (istioctl et Helm), gateway nginx (compose), cert-manager (cloud)
+scripts/               minikube-up, aks-up/down, gke-up/down, Istio Helm, observabilité, images, secrets, TLS
+docs/                  CLOUD.md (AKS et GKE), DEMO.md (démo de 3 minutes)
+Makefile               raccourcis : make help
 docker-compose.yml     environnement local complet
 ```
 
