@@ -2,7 +2,8 @@
 # Contexte de build = racine du dépôt (le contrat gRPC est dans proto/) :
 #   docker build -f services/booking-service/Dockerfile -t adil93s/billetterie-booking .
 
-FROM maven:3.9-eclipse-temurin-21 AS build
+# Le jar est le même sur toutes les architectures : on compile en natif
+FROM --platform=$BUILDPLATFORM maven:3.9-eclipse-temurin-21 AS build
 WORKDIR /workspace
 COPY proto ./proto
 COPY services/booking-service/pom.xml services/booking-service/
