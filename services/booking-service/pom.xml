@@ -13,13 +13,24 @@
 
   <groupId>fr.efrei.billetterie</groupId>
   <artifactId>booking-service</artifactId>
-  <version>0.2.0</version>
+  <version>0.2.1</version>
   <name>booking-service</name>
   <description>Réservations de billets, client gRPC du catalogue</description>
 
   <properties>
     <java.version>17</java.version>
   </properties>
+
+  <!-- Correctif de sécurité : Guava (dépendance transitive de gRPC) relevé par le scan Trivy -->
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>com.google.guava</groupId>
+        <artifactId>guava</artifactId>
+        <version>33.7.2-android</version>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
 
   <dependencies>
     <dependency>

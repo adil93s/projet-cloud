@@ -1,0 +1,85 @@
+# Modèle "zero trust" : tout est refusé, puis chaque flux légitime est autorisé explicitement,
+# sur la base de l'identité mTLS de l'appelant (principal SPIFFE) et non de son adresse IP.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: deny-all
+spec: {}
+---
+# Gateway -> catalogue : lecture seule. La création d'événements n'est pas exposée sur Internet.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: catalog-from-gateway
+spec:
+  selector:
+    matchLabels:
+      app: catalog-service
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals: ["cluster.local/ns/istio-ingress/sa/istio-ingressgateway"]
+      to:
+        - operation:
+            ports: ["8080"]
+            methods: ["GET"]
+            paths: ["/api/events", "/api/events/*"]
+---
+# booking-service -> catalogue : uniquement les méthodes du contrat gRPC
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: catalog-grpc-from-booking
+spec:
+  selector:
+    matchLabels:
+      app: catalog-service
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals: ["cluster.local/ns/billetterie/sa/booking-service"]
+      to:
+        - operation:
+            ports: ["9090"]
+            paths: ["/billetterie.catalog.v1.CatalogService/*"]
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: booking-from-gateway
+spec:
+  selector:
+    matchLabels:
+      app: booking-service
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals: ["cluster.local/ns/istio-ingress/sa/istio-ingressgateway"]
+      to:
+        - operation:
+            ports: ["8080"]
+            methods: ["GET", "POST"]
+            paths: ["/api/bookings", "/api/bookings/*"]
+---
+# PostgreSQL : accessible seulement par les deux microservices (flux TCP)
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: postgres-from-services
+spec:
+  selector:
+    matchLabels:
+      app: postgres
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - "cluster.local/ns/billetterie/sa/catalog-service"
+              - "cluster.local/ns/billetterie/sa/booking-service"
+      to:
+        - operation:
+            ports: ["5432"]

@@ -13,13 +13,24 @@
 
   <groupId>fr.efrei.billetterie</groupId>
   <artifactId>catalog-service</artifactId>
-  <version>0.3.0</version>
+  <version>0.3.1</version>
   <name>catalog-service</name>
   <description>Catalogue des événements et gestion des places disponibles</description>
 
   <properties>
     <java.version>17</java.version>
   </properties>
+
+  <!-- Correctif de sécurité : Guava (dépendance transitive de gRPC) relevé par le scan Trivy -->
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>com.google.guava</groupId>
+        <artifactId>guava</artifactId>
+        <version>33.7.2-android</version>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
 
   <dependencies>
     <dependency>

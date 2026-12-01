@@ -6,3 +6,8 @@ metadata:
     app.kubernetes.io/part-of: billetterie
     # Injection automatique du sidecar Envoy dans chaque pod du namespace
     istio-injection: enabled
+    # Pod Security Standards : niveau "restricted" imposé (possible grâce à Istio CNI,
+    # qui supprime le conteneur d'init privilégié istio-init)
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: latest
+    pod-security.kubernetes.io/warn: restricted

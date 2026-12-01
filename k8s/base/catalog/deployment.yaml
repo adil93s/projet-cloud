@@ -21,10 +21,24 @@ spec:
         proxy.istio.io/config: '{ "holdApplicationUntilProxyStarts": true }'
     spec:
       terminationGracePeriodSeconds: 30
+      serviceAccountName: catalog-service
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: catalog-service
-          image: docker.io/aissiuuuu/catalog-service:0.3.0
+          image: docker.io/aissiuuuu/catalog-service:0.3.1
           imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
           ports:
             - name: http
               containerPort: 8080
@@ -73,3 +87,11 @@ spec:
               port: http
             periodSeconds: 5
             failureThreshold: 3
+          volumeMounts:
+            # Système de fichiers en lecture seule : seul /tmp (Tomcat) est inscriptible
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi

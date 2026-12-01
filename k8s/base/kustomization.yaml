@@ -7,6 +7,11 @@ labels:
     includeSelectors: false
 resources:
   - namespace.yaml
+  - security/serviceaccounts.yaml
+  - security/rbac.yaml
+  - security/peer-authentication.yaml
+  - security/authorization-policies.yaml
+  - security/network-policies.yaml
   - postgres/init-configmap.yaml
   - postgres/db-configmap.yaml
   - postgres/service.yaml

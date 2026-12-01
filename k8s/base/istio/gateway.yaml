@@ -7,9 +7,24 @@ spec:
   selector:
     istio: ingressgateway
   servers:
+    # HTTPS : certificat stocké dans le Secret billetterie-tls (namespace istio-ingress),
+    # généré par scripts/generate-tls.sh (auto-signé en local, jamais versionné)
+    - port:
+        number: 443
+        name: https
+        protocol: HTTPS
+      tls:
+        mode: SIMPLE
+        credentialName: billetterie-tls
+        minProtocolVersion: TLSV1_2
+      hosts:
+        - "*"
+    # HTTP : redirection permanente vers HTTPS
     - port:
         number: 80
         name: http
         protocol: HTTP
+      tls:
+        httpsRedirect: true
       hosts:
         - "*"

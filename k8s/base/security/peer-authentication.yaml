@@ -1,0 +1,8 @@
+# mTLS obligatoire : tout trafic en clair vers un pod du namespace est refusé par le sidecar
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: default
+spec:
+  mtls:
+    mode: STRICT

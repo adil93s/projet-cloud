@@ -14,6 +14,13 @@ helm repo update istio >/dev/null
 $H upgrade --install istio-base istio/base -n istio-system --create-namespace \
   --version "${ISTIO_VERSION}" --set defaultRevision=default --wait
 
+# Istio CNI : configure la redirection du trafic au niveau du nœud. Les pods n'ont plus besoin du
+# conteneur d'init privilégié istio-init (NET_ADMIN/NET_RAW) et respectent les Pod Security Standards.
+$H upgrade --install istio-cni istio/cni -n istio-system --version "${ISTIO_VERSION}" \
+  --set cni.resources.requests.cpu=20m \
+  --set cni.resources.requests.memory=64Mi \
+  --wait
+
 # Plan de contrôle : ressources réduites pour tenir dans un minikube de 6 Go
 $H upgrade --install istiod istio/istiod -n istio-system --version "${ISTIO_VERSION}" \
   --set pilot.resources.requests.cpu=100m \
@@ -24,6 +31,7 @@ $H upgrade --install istiod istio/istiod -n istio-system --version "${ISTIO_VERS
   --set global.proxy.resources.limits.cpu=500m \
   --set global.proxy.resources.limits.memory=256Mi \
   --set meshConfig.accessLogFile=/dev/stdout \
+  --set pilot.cni.enabled=true \
   --wait
 
 # Passerelle d'entrée dans son propre namespace (bonne pratique : séparée du plan de contrôle)
