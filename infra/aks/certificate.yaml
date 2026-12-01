@@ -1,0 +1,15 @@
+# Certificat de la gateway. ${HOST} est remplacé par scripts/aks-up.sh
+# (billetterie.<ip-publique>.sslip.io). Le secret est créé dans istio-system,
+# là où l'ingress gateway le lit (credentialName: billetterie-tls).
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: billetterie-tls
+  namespace: istio-system
+spec:
+  secretName: billetterie-tls
+  dnsNames:
+    - ${HOST}
+  issuerRef:
+    name: letsencrypt
+    kind: ClusterIssuer
