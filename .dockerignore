@@ -1,0 +1,7 @@
+**/target
+**/node_modules
+**/.next
+**/.git
+**/.DS_Store
+*.pdf
+k8s
